@@ -1,0 +1,39 @@
+name: verify-commands
+
+# Drift guard for the operator skills. Installs the LATEST STABLE kuberoutectl
+# release and asserts every command/flag referenced in a SKILL.md still exists.
+# Runs on every change AND weekly, so a command rename/removal in a newer CLI
+# release surfaces as a failing check here rather than silently rotting.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC — catch new kuberoutectl releases
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install latest stable kuberoutectl
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api repos/ymedlop/kuberoutectl/releases/latest --jq .tag_name)"
+          echo "Latest stable kuberoutectl: $tag"
+          mkdir -p /tmp/krc
+          gh release download "$tag" --repo ymedlop/kuberoutectl \
+            --pattern '*linux_amd64.tar.gz' --dir /tmp/krc
+          tar -xzf /tmp/krc/*linux_amd64.tar.gz -C /tmp/krc
+          sudo install /tmp/krc/kuberoutectl /usr/local/bin/kuberoutectl
+          kuberoutectl version
+
+      - name: Verify referenced commands and flags exist
+        run: bash scripts/verify-commands.sh
