@@ -176,7 +176,7 @@ Any `mutating:*` or `destructive:*` tag obliges a matching Safety section.
 
 ## Before opening a pull request
 
-- [ ] All six guards pass — see below
+- [ ] All seven guards pass — see below
 - [ ] New skill lives under `skills/` and is listed in `.claude-plugin/plugin.json`
 - [ ] `metadata.tested-with.kuberoutectl` is the build you actually ran
 - [ ] Every output sample was copied from a real run, with identifiers redacted
@@ -205,6 +205,7 @@ python3 scripts/verify-links.py       # links resolve, sibling links canonical
 python3 scripts/verify-frontmatter.py # required fields, name == directory
 python3 scripts/verify-manifests.py   # manifests match the filesystem
 python3 scripts/verify-neutrality.py  # no vendor names in neutral content
+python3 scripts/verify-copies.py      # per-skill pattern copies are identical
 ```
 
 `verify-commands.sh` needs bash 4 or newer — macOS ships bash 3.2, so either
@@ -222,6 +223,7 @@ What each guard catches:
 | `verify-frontmatter.py` | a missing required field; a `name` that drifted from its directory |
 | `verify-manifests.py` | a skill on disk that no manifest lists; a dead manifest path; mismatched versions; a shipped MCP server missing `--read-only` |
 | `verify-neutrality.py` | an assistant or vendor name in a skill or pattern |
+| `verify-copies.py` | a per-skill pattern copy that has drifted from its canon |
 
 Zero third-party dependencies by design: frontmatter is hand-parsed, manifests use
 `json` from stdlib, and `content-manifest.yaml` gets a line scan rather than a YAML
