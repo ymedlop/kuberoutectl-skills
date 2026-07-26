@@ -1,0 +1,32 @@
+---
+// Respects prefers-color-scheme by default; the button stamps an explicit override
+// on <html> so a chosen theme wins in both directions.
+---
+<button class="theme-toggle" id="theme-toggle" type="button" aria-live="polite">
+  <span id="theme-label">Auto</span>
+</button>
+
+<script is:inline>
+  (() => {
+    const KEY = "krc-theme";
+    const order = ["auto", "light", "dark"];
+    const label = { auto: "Auto", light: "Light", dark: "Dark" };
+
+    const apply = (mode) => {
+      const root = document.documentElement;
+      if (mode === "auto") root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", mode);
+      const el = document.getElementById("theme-label");
+      if (el) el.textContent = label[mode];
+    };
+
+    let mode = localStorage.getItem(KEY) ?? "auto";
+    apply(mode);
+
+    document.getElementById("theme-toggle")?.addEventListener("click", () => {
+      mode = order[(order.indexOf(mode) + 1) % order.length];
+      localStorage.setItem(KEY, mode);
+      apply(mode);
+    });
+  })();
+</script>

@@ -1,0 +1,88 @@
+name: Deploy landing page
+
+# The page states counts, a version, and "verified against" — all derived from the
+# manifests at build time. Publishing it while the guards are red would put a false
+# claim on the internet, so the CLI-free guards run first. They need no download and
+# add a couple of seconds.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages.yml"
+      - "landing-page/**"
+      - ".claude-plugin/**"
+      - ".mcp.json"
+      - "skills/**"
+  pull_request:
+    paths:
+      - ".github/workflows/pages.yml"
+      - "landing-page/**"
+      - ".claude-plugin/**"
+      - ".mcp.json"
+      - "skills/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # These four need no kuberoutectl binary, and they back the page's claims.
+      - name: Verify the facts the page will publish
+        run: |
+          python3 scripts/verify-manifests.py
+          python3 scripts/verify-frontmatter.py
+          python3 scripts/verify-links.py
+          python3 scripts/verify-neutrality.py
+          python3 scripts/verify-copies.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: landing-page/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: landing-page
+
+      # The build itself fails if plugin.json lists a skill the page has no content
+      # for — see landing-page/src/lib/site-data.ts.
+      - name: Build
+        run: npm run build
+        working-directory: landing-page
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: landing-page/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

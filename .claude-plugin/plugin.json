@@ -1,0 +1,32 @@
+{
+  "name": "kuberoutectl",
+  "description": "Operator skills for kuberoutectl \u2014 discover, verify, organize, and route Kubernetes access across AWS, Azure, and GCP. Read-only by default; every mutating command states what it changes and when to confirm.",
+  "author": {
+    "name": "Yeray Medina L\u00f3pez"
+  },
+  "homepage": "https://ymedlop.github.io/kuberoutectl/",
+  "repository": "https://github.com/ymedlop/kuberoutectl-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "kubernetes",
+    "kubectl",
+    "multi-cluster",
+    "identity",
+    "credentials",
+    "aws",
+    "azure",
+    "gcp",
+    "eks",
+    "aks",
+    "gke",
+    "sre",
+    "platform-engineering",
+    "mcp"
+  ],
+  "skills": [
+    "./skills/inventory-discovery/",
+    "./skills/target-selection/",
+    "./skills/access-triage/"
+  ],
+  "mcpServers": "./.mcp.json"
+}

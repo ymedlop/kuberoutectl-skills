@@ -1,0 +1,40 @@
+{
+  "name": "kuberoutectl",
+  "owner": {
+    "name": "Yeray Medina López"
+  },
+  "metadata": {
+    "description": "Operator skills for kuberoutectl — multi-cluster, multi-provider Kubernetes access, read-only by default.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "kuberoutectl-skills",
+      "source": "./",
+      "description": "Operator skills for kuberoutectl — discover, verify, organize, and route Kubernetes access across AWS, Azure, and GCP. Read-only by default; every mutating command states what it changes and when to confirm.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Yeray Medina López"
+      },
+      "homepage": "https://ymedlop.github.io/kuberoutectl/",
+      "repository": "https://github.com/ymedlop/kuberoutectl-skills",
+      "license": "Apache-2.0",
+      "keywords": [
+        "kubernetes",
+        "kubectl",
+        "multi-cluster",
+        "identity",
+        "credentials",
+        "aws",
+        "azure",
+        "gcp",
+        "eks",
+        "aks",
+        "gke",
+        "sre",
+        "platform-engineering",
+        "mcp"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Python (the guards are scripts, not a package)
+__pycache__/
+*.pyc
+
+# Local, per-machine tool permissions — never repo content
+.claude/settings.local.json
+
+# Local scratch
+/tmp/
+
+# Astro landing page build output
+landing-page/node_modules/
+landing-page/dist/
+landing-page/.astro/

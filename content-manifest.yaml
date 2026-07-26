@@ -1,0 +1,42 @@
+# Content manifest — describes what this repository contains.
+# This file is the source of truth for the directory structure, so a packager for
+# any client can be added without touching a single skill.
+#
+# Three content types, and the relationship between them is the point:
+#
+#   skills       what to do, and how to read the result
+#   mcp-servers  the tools those skills prefer over shelling out
+#   plugins      per-client packaging that wires the first two together
+#
+# A packager for another client (Codex, Gemini, an agents-spec marketplace) adds one
+# entry under `plugins` plus one file — never a re-layout. But it must also carry the
+# mcp-servers declaration across, or the skills arrive without the tools they assume
+# exist and silently fall back to the CLI everywhere.
+#
+# Deliberately no `agents` content type. This repository ships skills only: every
+# claim it makes is checked by a guard in scripts/, and an agent's core promises
+# (confirm before writing, restore state, do not widen scope) cannot be checked
+# mechanically. Orchestration belongs where it can be exercised end to end.
+schemaVersion: 1
+
+content-types:
+  skills:
+    source-dir: skills
+    discover: directory
+    entry-marker: SKILL.md
+
+  # The MCP server this repository ships. Installing the plugin registers it, which
+  # is why skills may assume the tools exist. It runs --read-only: every destructive
+  # or interactive action (target delete/clear, credential renew, target
+  # hide/unhide) is absent from the MCP surface in *both* modes, and read-only
+  # additionally withholds sync/routing/collection writes.
+  # scripts/verify-manifests.py asserts the --read-only flag is still there.
+  mcp-servers:
+    discover: explicit
+    entries:
+      mcp-config: .mcp.json
+
+  plugins:
+    discover: explicit
+    entries:
+      claude-plugin: .claude-plugin
