@@ -1,0 +1,98 @@
+name: Create release
+
+# Bumping the version in .claude-plugin/plugin.json *is* publishing. On push to main
+# this checks whether v<version> already exists as a tag and, if not, cuts the
+# release with notes taken from CHANGELOG.md.
+#
+# Unlike a plain release job, this one runs every guard against the latest stable
+# kuberoutectl first. A release of documentation that fails its own drift checks is
+# worse than no release: it ships claims that are already known to be false.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude-plugin/plugin.json"
+      - ".claude-plugin/marketplace.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Guards must pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install latest stable kuberoutectl
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api repos/ymedlop/kuberoutectl/releases/latest --jq .tag_name)"
+          echo "Latest stable kuberoutectl: $tag"
+          mkdir -p /tmp/krc
+          gh release download "$tag" --repo ymedlop/kuberoutectl \
+            --pattern '*linux_amd64.tar.gz' --dir /tmp/krc
+          tar -xzf /tmp/krc/*linux_amd64.tar.gz -C /tmp/krc
+          sudo install /tmp/krc/kuberoutectl /usr/local/bin/kuberoutectl
+          kuberoutectl version
+
+      - name: All six guards
+        run: |
+          set -euo pipefail
+          bash scripts/verify-commands.sh
+          python3 scripts/verify-mcp-tools.py
+          python3 scripts/verify-links.py
+          python3 scripts/verify-frontmatter.py
+          python3 scripts/verify-manifests.py
+          python3 scripts/verify-neutrality.py
+          python3 scripts/verify-copies.py
+
+  release:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version from plugin manifests
+        id: version
+        run: |
+          set -euo pipefail
+          PLUGIN=$(jq -r '.metadata.version' .claude-plugin/marketplace.json)
+          echo "version=${PLUGIN}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${PLUGIN}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.version }}"
+          awk "/^## ${V}\$/{found=1; next} found && /^## /{exit} found{print}" CHANGELOG.md \
+            > /tmp/release_notes.md
+          if [ ! -s /tmp/release_notes.md ]; then
+            echo "::error::CHANGELOG.md has no '## ${V}' section — add release notes before bumping the version"
+            exit 1
+          fi
+          cat /tmp/release_notes.md
+
+      - name: Create release if the tag is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.version.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — nothing to do."
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file /tmp/release_notes.md \
+            --target "${{ github.sha }}"

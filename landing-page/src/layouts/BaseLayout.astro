@@ -1,0 +1,56 @@
+---
+import "../styles/global.css";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import { site } from "../lib/site-data";
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`.replace(/\/+/g, "/")} />
+    <script is:inline>
+      // Applied before first paint so a chosen theme never flashes the other one.
+      (() => {
+        const m = localStorage.getItem("krc-theme");
+        if (m && m !== "auto") document.documentElement.setAttribute("data-theme", m);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="site-title" href={base}>{site.name}</a>
+        <nav class="site-nav">
+          <a href="#install">Install</a>
+          <a href="#skills">Skills</a>
+          <a href="#safety">Safety</a>
+          <a href={site.docs}>CLI docs</a>
+          <a href={site.repo}>GitHub</a>
+          <ThemeToggle />
+        </nav>
+      </div>
+    </header>
+
+    <main><slot /></main>
+
+    <footer>
+      <div class="wrap row">
+        <span>{site.license} · v{site.version}</span>
+        <span>Verified against {site.verifiedAgainst}</span>
+        <a href={site.repo}>Source</a>
+        <a href={`${site.repo}/blob/main/CONTRIBUTING.md`}>Contributing</a>
+        <a href={site.docs}>kuberoutectl docs</a>
+      </div>
+    </footer>
+  </body>
+</html>

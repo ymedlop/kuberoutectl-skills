@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "kuberoutectl-mcp": {
+      "command": "kuberoutectl",
+      "args": [
+        "mcp", 
+        "--read-only"
+      ],
+      "env": {}
+    }
+  }
+}

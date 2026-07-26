@@ -16,8 +16,35 @@ permissions:
   contents: read
 
 jobs:
+  # Guards that need no kuberoutectl binary. Split out so a release-download
+  # outage cannot mask a broken link or an unwired manifest.
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify internal links resolve and are canonical
+        run: python3 scripts/verify-links.py
+
+      - name: Verify skill frontmatter
+        run: python3 scripts/verify-frontmatter.py
+
+      - name: Verify manifests match the filesystem
+        run: python3 scripts/verify-manifests.py
+
+      - name: Verify no vendor names in neutral content
+        run: python3 scripts/verify-neutrality.py
+
+      - name: Verify per-skill pattern copies are identical
+        run: python3 scripts/verify-copies.py
+
+  # Guards that assert the docs against a real CLI.
   verify:
     runs-on: ubuntu-latest
+    # verify-mcp-tools.py talks to a stdio server over blocking reads; a server
+    # that starts but never answers would otherwise run to the platform maximum.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -37,3 +64,6 @@ jobs:
 
       - name: Verify referenced commands and flags exist
         run: bash scripts/verify-commands.sh
+
+      - name: Verify documented MCP tools match the server
+        run: python3 scripts/verify-mcp-tools.py

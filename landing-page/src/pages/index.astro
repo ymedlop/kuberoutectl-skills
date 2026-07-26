@@ -1,0 +1,141 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { site, skills, guards, tiers } from "../lib/site-data";
+
+const repoSlug = site.repo.replace("https://github.com/", "");
+
+// Mirrors the four-card shape of the kuberoutectl docs landing, one card per skill
+// plus the shared-patterns layer.
+const icons: Record<string, string> = {
+  "inventory-discovery": "◎",
+  "target-selection": "→",
+  "access-triage": "◆",
+};
+---
+
+<BaseLayout
+  title={`${site.name} — operator skills for kuberoutectl`}
+  description={site.tagline}
+>
+  <div class="wrap">
+    <section class="hero">
+      <span class="hero__eyebrow">Open source · Apache-2.0 · v{site.version}</span>
+      <h1 class="hero__title">{site.name}</h1>
+      <p class="hero__tagline">{site.tagline}</p>
+      <div class="hero__actions">
+        <a class="hero__btn hero__btn--primary" href="#install">Install</a>
+        <a class="hero__btn hero__btn--ghost" href="#quick-start">Quick start</a>
+        <a class="hero__btn hero__btn--ghost" href="#safety">Safety model</a>
+        <a class="hero__btn hero__btn--ghost" href={site.docs}>CLI docs</a>
+      </div>
+      <div class="provider-strip">
+        <span class="provider-strip__label">Works with</span>
+        <span class="provider-strip__item">Azure AKS</span>
+        <span class="provider-strip__item">AWS EKS</span>
+        <span class="provider-strip__item">GCP GKE</span>
+        <span class="provider-strip__item">kubeconfig</span>
+      </div>
+    </section>
+
+    <h2>Why these skills</h2>
+    <p class="intro">
+      kuberoutectl brokers identities and destinations for Kubernetes across providers.
+      These skills teach an assistant to use it correctly — which field to trust, which
+      command looks right and is not, and when to stop and ask.
+    </p>
+
+    <div class="feature-grid">
+      {skills.map((s) => (
+        <div class="feature-card">
+          <span class="feature-card__icon" aria-hidden="true">{icons[s.slug] ?? "•"}</span>
+          <h3><a href={s.href}>{s.title}</a></h3>
+          <p>{s.body}</p>
+          <span class="path">skills/{s.slug}/SKILL.md</span>
+        </div>
+      ))}
+      <div class="feature-card">
+        <span class="feature-card__icon" aria-hidden="true">≡</span>
+        <h3><a href={`${site.repo}/tree/main/patterns`}>Shared patterns</a></h3>
+        <p>
+          Field reference and the <code>action_hint</code> table, alias-vs-id resolution,
+          safety tiers, selector grammar, the MCP tool map. Linked, never repeated — which
+          is why three skills cover what twelve used to.
+        </p>
+        <span class="path">patterns/*.md</span>
+      </div>
+    </div>
+
+    <h2 id="install">Install</h2>
+    <p class="intro">
+      Installing the plugin also registers the MCP server, so the skills can prefer tools
+      over shelling out.
+    </p>
+    <pre><code>/plugin marketplace add {repoSlug}
+/plugin install kuberoutectl-skills</code></pre>
+    <p class="intro">
+      Without the plugin: clone the repository and point a shell-capable assistant at it,
+      or register <code>kuberoutectl mcp{site.readOnlyServer ? " --read-only" : ""}</code>
+      in any client that can launch a stdio MCP server. The CLI itself must be installed
+      either way — see <a href={`${site.docs}installation/`}>installation</a>.
+    </p>
+
+    <h2 id="quick-start">Quick start</h2>
+    <p class="intro">Discover what you can reach, then route at it.</p>
+    <pre><code>kuberoutectl doctor            # do the provider CLIs resolve?
+kuberoutectl sync gcp          # discover clusters and credential health
+kuberoutectl target list       # what is selectable
+kuberoutectl target inspect &lt;alias&gt;   # verify the scope before you switch
+kuberoutectl target use &lt;id&gt;   # rewrites ~/.kube/config</code></pre>
+    <p class="intro">
+      Read <code>ACTION</code>, not just <code>HEALTH</code>: <code>use</code> is ready,
+      <code>renew</code> is an expired identity, <code>manual</code> must be fixed at its
+      source. And <code>unknown</code> means never observed — not broken.
+    </p>
+
+    <h2 id="safety">Safety model</h2>
+    <p class="intro">
+      Every command and MCP tool sits in exactly one tier, and each skill states which.
+      The shipped server runs <code>--read-only</code>; no delete, no clear, no renew is
+      exposed over MCP in either mode.
+    </p>
+    <div class="scroll-x">
+      <table>
+        <thead><tr><th>Tier</th><th>Effect</th><th>Examples</th></tr></thead>
+        <tbody>
+          {tiers.map(([n, name, effect, examples]) => (
+            <tr>
+              <td><strong>{n}</strong> — {name}</td>
+              <td>{effect}</td>
+              <td><code>{examples}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>How this stays true</h2>
+    <p class="intro">
+      There is no hand-maintained "verified against version X" line anywhere, because such
+      a claim goes stale in silence. {guards.length} guards run in CI and weekly against
+      the latest stable release; the run log is the authority.
+    </p>
+    <div class="scroll-x">
+      <table>
+        <thead><tr><th>Guard</th><th>Catches</th></tr></thead>
+        <tbody>
+          {guards.map(([name, catches]) => (
+            <tr><td><code>{name}</code></td><td>{catches}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Learn more</h2>
+    <ul class="plain">
+      <li><a href={`${site.repo}/blob/main/INDEX.md`}>Skill index</a> — tags, routing by symptom, and what is deliberately not covered</li>
+      <li><a href={`${site.repo}/blob/main/patterns/mcp-tools.md`}>MCP tool map</a> — the inventory, and where the CLI is the only path</li>
+      <li><a href={`${site.repo}/blob/main/CONTRIBUTING.md`}>Contributing</a> — the rules a new skill has to clear</li>
+      <li><a href={site.docs}>kuberoutectl documentation</a> — the CLI itself</li>
+    </ul>
+  </div>
+</BaseLayout>
