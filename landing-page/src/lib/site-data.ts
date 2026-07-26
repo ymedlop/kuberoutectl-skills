@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -53,14 +53,31 @@ export const skills = (plugin.skills as string[]).map((path) => {
   return { slug, ...blurb, href: `${site.repo}/blob/main/skills/${slug}/SKILL.md` };
 });
 
-export const guards: readonly (readonly [string, string])[] = [
-  ["verify-commands.sh", "a renamed or removed CLI command, or a flag that no longer exists"],
-  ["verify-mcp-tools.py", "a new or removed MCP tool, or a doc claiming a write tool is read-only-safe"],
-  ["verify-links.py", "a cross-link broken by a rename, or written the non-canonical way"],
-  ["verify-frontmatter.py", "a missing required field, or a name that drifted from its directory"],
-  ["verify-manifests.py", "a skill no manifest lists, a dead path, or a shipped server missing --read-only"],
-  ["verify-neutrality.py", "an assistant or vendor name leaking into a skill or pattern"],
-];
+/**
+ * Derived from scripts/ rather than listed by hand — the first version of this file
+ * hard-coded six entries and silently went stale the moment a seventh guard landed,
+ * which is the exact failure the guards themselves exist to prevent.
+ */
+const guardCatches: Record<string, string> = {
+  "verify-commands.sh": "a renamed or removed CLI command, or a flag that no longer exists",
+  "verify-mcp-tools.py": "a new or removed MCP tool, or a doc claiming a write tool is read-only-safe",
+  "verify-links.py": "a cross-link broken by a rename, or written the non-canonical way",
+  "verify-frontmatter.py": "a missing required field, or a name that drifted from its directory",
+  "verify-manifests.py": "a skill no manifest lists, a dead path, or a shipped server missing --read-only",
+  "verify-neutrality.py": "an assistant or vendor name leaking into a skill or pattern",
+  "verify-copies.py": "a per-skill pattern copy that has drifted from its canon in patterns/",
+};
+
+export const guards: readonly (readonly [string, string])[] = readdirSync(
+  fileURLToPath(new URL("scripts", repoRoot)),
+)
+  .filter((f) => /^verify-.+\.(py|sh)$/.test(f))
+  .sort()
+  .map((name) => {
+    const catches = guardCatches[name];
+    if (!catches) throw new Error(`site-data: no description for guard "${name}" — add one`);
+    return [name, catches] as const;
+  });
 
 export const tiers: readonly (readonly [string, string, string, string])[] = [
   ["1", "read-only", "Nothing changes", "doctor · target list · target inspect · credential list · current"],

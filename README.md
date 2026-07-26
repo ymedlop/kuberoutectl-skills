@@ -43,7 +43,7 @@ patterns/*.md              shared references, linked not duplicated
 .claude-plugin/            plugin + marketplace manifests
 content-manifest.yaml      the layout contract, for any packager
 landing-page/              Astro site, derived from the manifests at build time
-scripts/*                  six drift guards
+scripts/*                  seven drift guards
 ```
 
 ## Three ways to consume this
@@ -210,7 +210,7 @@ giving the page content for it **fails the build**.
 
 There is no hand-maintained "verified against version X" claim here, because such
 a claim goes stale silently. What holds instead is mechanical: the
-[`verify-commands`](.github/workflows/verify-commands.yml) workflow runs five
+[`verify-commands`](.github/workflows/verify-commands.yml) workflow runs seven
 guards on every change and weekly — two of them against whatever the **latest
 stable** kuberoutectl release is. A green check means every command, flag, and MCP
 tool named in this repository exists in that release. A red check names the drift.
@@ -227,8 +227,9 @@ the authority.
 | [`verify-frontmatter.py`](scripts/verify-frontmatter.py) | no | a missing required field; a `name` that drifted from its directory |
 | [`verify-manifests.py`](scripts/verify-manifests.py) | no | a skill on disk that no manifest lists; a dead path; mismatched versions |
 | [`verify-neutrality.py`](scripts/verify-neutrality.py) | no | an assistant or vendor name leaking into a skill or pattern |
+| [`verify-copies.py`](scripts/verify-copies.py) | no | a per-skill pattern copy that has drifted from its canon in `patterns/` |
 
-The three that need no CLI run as a separate job, so a release-download outage
+The five that need no CLI run as a separate job, so a release-download outage
 cannot mask a broken link or an unwired manifest.
 
 Run them locally with `kuberoutectl` on `PATH`; `verify-commands.sh` also needs
