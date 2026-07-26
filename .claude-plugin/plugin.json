@@ -1,5 +1,6 @@
 {
   "name": "kuberoutectl",
+  "version": "0.1.0",
   "description": "Operator skills for kuberoutectl \u2014 discover, verify, organize, and route Kubernetes access across AWS, Azure, and GCP. Read-only by default; every mutating command states what it changes and when to confirm.",
   "author": {
     "name": "Yeray Medina L\u00f3pez"

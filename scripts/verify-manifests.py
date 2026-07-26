@@ -57,10 +57,18 @@ def main():
     # Versions must agree, or a marketplace serves a different build than it names.
     market_version = market.get("metadata", {}).get("version")
     entry_versions = {p.get("version") for p in market.get("plugins", [])}
-    if len(entry_versions | {market_version}) > 1:
+    # plugin.json needs its own version too: without one, a git-distributed plugin
+    # uses the commit SHA, so every commit reads as a new version to every user.
+    if not plugin.get("version"):
+        problems.append("plugin.json has no version — git distribution would treat "
+                        "every commit as a new release")
+    entry_versions.add(plugin.get("version"))
+    seen = entry_versions | {market_version}
+    if len(seen) > 1:
+        # sorted() would raise on a None mixed with strings — report, do not crash.
         problems.append(
-            f"version mismatch in marketplace.json: metadata.version="
-            f"{market_version!r} vs plugins[].version={sorted(entry_versions)!r}"
+            "version mismatch across manifests: "
+            + ", ".join(repr(v) for v in sorted(seen, key=lambda v: (v is None, v)))
         )
 
     # The plugin ships the MCP server, so skills may assume the tools exist.
